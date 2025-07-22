@@ -56,3 +56,74 @@ void UOnlineSession::CreateSession(...) {
 最后创建这里面先用GetNamedSession判断有没有Session，有就销毁，没有就创建。最后调用CreateSession创建。
 
 这里需要注意的是，用的是Steam，所以需要SessionSettings->bUseLobbiesIfAvailable = true;一定要用Steam的大厅
+
+## Day 5 (2025-07-22)
+# UE5.5 + Steam OSS 联机“踩坑”备忘
+
+> 连续折腾几天终于全线跑通，把关键坑点一次性梳理，避免后来者重蹈覆辙。
+
+---
+
+## 1. 地图缺失 —— 打包后场景“消失”
+| 现象 | 原因 | 解决办法 |
+|---|---|---|
+| 打包后的 exe 打开是默认地图，或者黑屏 | 只把地图保存在 Content 里，却没告诉打包器 | **Edit → Project Settings → Packaging → List of maps to include in a packaged build** 把实际用到的所有地图加进来 |
+
+> 地图不在该列表里，Cook 阶段直接跳过，最终包里根本没有对应 `.umap` 与资源，运行时自然加载不到。
+
+---
+
+## 2. 单机只能开一个 Steam 会话
+| 现象 | 原因 | 解决办法 |
+|---|---|---|
+| 同一台电脑开两个客户端，第二个永远搜不到房 | Steam 客户端进程与 GameOverlay 只能绑定一次 | **两台物理机** 各登录一个 **独立 Steam 账号** |
+
+> Steam 的 `ISteamMatchmaking` 接口是 **进程级单例**，同一账号再开第二个进程时，旧会话会被自动销毁。
+
+---
+
+## 3. 防火墙别乱关
+| 现象 | 原因 | 解决办法 |
+|---|---|---|
+| 把 Windows 防火墙“专用网络”全关后，Lobby 反而搜不到 | Steam P2P **依赖防火墙白名单**（UDP 3478/4379/270xx） | 重新启用防火墙，手动把游戏 exe 和 Steam 加入允许列表 |
+
+> 关闭防火墙会 **破坏 Steam 的端口绑定/ICE 打洞**，导致内网广播失败或中继无法建立。
+
+---
+
+## 4. 关闭 LAN，强制 Steam Lobby
+| 必须同时设置 |
+|---|
+| `SessionSearch->bIsLanQuery = false` |
+| `SessionSettings->bIsLANMatch = false` |
+
+> 两个开关只要有一个为 true，UE 就会走传统 LAN 广播，Steam Lobby 完全失效。
+
+---
+
+## 5. 让 Steam 走 Lobby 的**双保险**
+| 必须同时设置 |
+|---|
+| `SessionSettings->bUsesPresence = true` |
+| `SessionSettings->bUseLobbiesIfAvailable = true` |
+
+> 从 UE5.5 开始，这两个字段 **必须相等**，否则 `JoinSession` 会直接失败且不回调。
+
+---
+
+## 6. 委托注册只跑一次
+| 错误写法 | 正确写法 |
+|---|---|
+| 在按钮点击里每次都 `AddOn...Delegate_Handle(...)` | 在 `Init/BeginPlay` 里 **一次性绑定**：<br>`Handle = OnlineSessionInterface->AddOn...Delegate_Handle(Delegate);` |
+
+> 重复注册会导致 **一次结果触发 N 次回调**，轻则重复逻辑，重则野指针崩溃。
+
+---
+
+## 7. `FindSession` 后还需**二次补正**
+```cpp
+for (auto& Result : SessionSearch->SearchResults) {
+    Result.Session.SessionSettings.bUsesPresence        = true;
+    Result.Session.SessionSettings.bUseLobbiesIfAvailable = true;
+}
+UE5.5 的 FindSessions 会把 bUseLobbiesIfAvailable 错误地设为 false，导致 看得到却 Join 不进；手动重置即可。
