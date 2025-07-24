@@ -127,3 +127,7 @@ for (auto& Result : SessionSearch->SearchResults) {
     Result.Session.SessionSettings.bUseLobbiesIfAvailable = true;
 }
 UE5.5 的 FindSessions 会把 bUseLobbiesIfAvailable 错误地设为 false，导致 看得到却 Join 不进；手动重置即可。
+```
+
+## Day 6(2025-07-24)
+今天稍微推进了一点，创建了一个插件，以及增加了一个GameSubsystem的类
