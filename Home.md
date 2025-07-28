@@ -131,3 +131,6 @@ UE5.5 的 FindSessions 会把 bUseLobbiesIfAvailable 错误地设为 false，导
 
 ## Day 6(2025-07-24)
 今天稍微推进了一点，创建了一个插件，以及增加了一个GameSubsystem的类
+
+## Day 7(2025-07-29)
+今天给上面添加的插件增加了对session的操作，生成了委托和句柄，准备好了回调函数和触发函数
