@@ -137,3 +137,6 @@ UE5.5 的 FindSessions 会把 bUseLobbiesIfAvailable 错误地设为 false，导
 
 ## Day 8(2025-07-30)
 今天新增了点击按钮的CreateSession相关逻辑，这里有个要记录的点，UE5.1后没有了OnLevelRemovedFromWorld ，替代的是NativeDestruct
+
+## Day 9(2025-08-04)
+今天新增了自己的dynamic回调注册和广播触发
