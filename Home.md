@@ -140,3 +140,22 @@ UE5.5 的 FindSessions 会把 bUseLobbiesIfAvailable 错误地设为 false，导
 
 ## Day 9(2025-08-04)
 今天新增了自己的dynamic回调注册和广播触发
+
+## Day 10(2025-08-07)
+今天完成了findsession，joinsession以及对应的委托回调处理
+
+记录一个点
+
+委托声明中
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_
+
+DECLARE_MULTICAST_DELEGATE_
+
+都可以声明委托，做后续的回调注册和调用
+
+但DECLARE_DYNAMIC_MULTICAST_DELEGATE_ 配置的参数只能是UE支持的反射类型的，也就是用UENUM修饰的，或者是bool之类的已经自带的
+
+同时这种声明所注册的函数需要用UFUNCTION修饰
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE 的参数类型则不限，但它的回调函数是通过AddUObject加入的
